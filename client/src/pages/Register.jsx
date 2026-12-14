@@ -73,7 +73,7 @@ export default function Register() {
               name="email"
               type="email"
               className="form-input"
-              placeholder="name@college.edu"
+              placeholder="name@kpriet.ac.in"
               value={formData.email}
               onChange={handleChange}
               required

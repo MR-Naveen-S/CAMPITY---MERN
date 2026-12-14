@@ -3,19 +3,19 @@
 ## 1. Project Description
 **Campity** is a full-stack MERN web application designed to solve everyday campus favor coordination problems. Students on campus frequently need quick help—such as picking up printouts from the college Xerox shop before a lab deadline, canteen/library pickups, or formatting seminar slides—but posting in open chat groups often attracts unreliable or unverified helpers.
 
-Campity introduces a **verified campus workflow**: students register with their college email, roll number, and department; posters review each applicant's historical star rating and completed task count before approving one helper; contact details are revealed **only** after approval; and completed tasks award points and ratings that power a **Monthly Best Helper Leaderboard**.
+Campity introduces a campus-focused workflow: registration is restricted to the `kpriet.ac.in` email domain and collects a roll number and department. Posters review each applicant's rating and completed task count before approving a helper. Contact details are revealed only after approval. Completed tasks award points and ratings, with a **Monthly Best Helper Leaderboard** based on this month's completed tasks. Mailbox ownership verification is not implemented.
 
 ---
 
 ## 2. Features & Functionality
-- **Student Authentication (JWT + bcrypt):** Register and log in with college email, name, roll number, department, and phone number. Passwords are hashed with `bcryptjs` and routes are protected via JWT Bearer tokens.
+- **Student Authentication (JWT + bcrypt):** Registration accepts only the exact `@kpriet.ac.in` email domain and collects name, roll number, department, and phone number. Passwords are hashed with `bcryptjs` and private routes require a JWT Bearer token. Domain restriction does not prove mailbox ownership; email confirmation is a known limitation.
 - **Post a Campus Task:** Create tasks with title, description, category (`Printout & Delivery`, `Errands & Pickup`, `Academic & Notes Help`, `Tech Support`, `Other`), optional pickup location, required drop-off location, deadline, reward description, and monthly points.
 - **Campus Task Feed:** Browse `OPEN` tasks with live search (title, description, pickup/drop-off locations) and category filtering.
-- **Request to Equip:** Interested helpers submit a request to equip a task with an optional note; their verified rating and completed task count are attached for the poster to inspect.
+- **Apply to Help:** Interested helpers apply with an optional note; the poster can review their campus profile, rating, and completed task count.
 - **Verify & Approve Helper:** Posters inspect all applicants in a modal, filter out unreliable helpers, and click **Approve**. Task status transitions to `IN_PROGRESS` and contact details (`email`, `phone`) are revealed to both parties.
-- **Complete, Reward & Rate:** Posters mark `IN_PROGRESS` tasks as `COMPLETED` and submit a 1–5 star rating, automatically recalculating the helper's `ratingAverage`, `ratingCount`, `tasksCompleted`, and `monthlyPoints`.
-- **Monthly Best Helper Leaderboard:** Ranks top campus helpers by `monthlyPoints` and `ratingAverage`.
-- **Public Helper Profiles:** View any student's verified stats and recent completed tasks.
+- **Complete, Reward & Rate:** Posters mark `IN_PROGRESS` tasks as `COMPLETED` and submit a 1–5 star rating. Helper lifetime rating and completion statistics are updated.
+- **Monthly Best Helper Leaderboard:** Ranks helpers using points from tasks completed in the current calendar month. The ranking is calculated from task completion records, so points roll over automatically at the start of each month.
+- **Public Helper Profiles:** View a student's reputation stats and recent completed tasks.
 - **Business Rule & Edge-Case Enforcement:** Prevents self-applications, duplicate applications, non-poster approvals/cancellations/completions, invalid status transitions, and invalid ObjectIds with appropriate HTTP status codes (`400`, `401`, `403`, `404`, `500`).
 
 ---
@@ -91,6 +91,7 @@ MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/campity?retr
 JWT_SECRET=your_super_secret_jwt_key_change_in_production
 JWT_EXPIRE=7d
 CLIENT_URL=http://localhost:5173
+COLLEGE_EMAIL_DOMAIN=kpriet.ac.in
 ```
 
 Create `client/.env` from `client/.env.example` (optional, defaults to `http://localhost:5000/api`):
@@ -103,10 +104,11 @@ VITE_API_URL=http://localhost:5000/api
 cd server
 npm run seed
 ```
+> Use this only with a fresh development database. The seed script clears existing `users` and `tasks` collections before inserting demo data.
 This creates 3 sample student accounts (password for all: `password123`) and 5 realistic campus tasks:
-- `aarav.sharma@campity.edu` (22CSE104)
-- `priya.nair@campity.edu` (22ECE042)
-- `rohan.verma@campity.edu` (23ME019)
+- `aarav.sharma@kpriet.ac.in` (22CSE104)
+- `priya.nair@kpriet.ac.in` (22ECE042)
+- `rohan.verma@kpriet.ac.in` (23ME019)
 
 ---
 
@@ -130,33 +132,40 @@ Frontend runs on `http://localhost:5173`.
 
 ## 7. Screenshots & Demo Link
 - **Live Demo:** `[Add deployed URL or demo video link here]`
-- **Screenshots:**
-  - `[Placeholder: Campus Task Feed]`
-  - `[Placeholder: Verify & Approve Helper Modal]`
-  - `[Placeholder: Dashboard with Contact Reveal & Rating Modal]`
-  - `[Placeholder: Monthly Best Helper Leaderboard]`
+- **Screenshots:** Add the task feed, applicant approval, approved contact view, and monthly leaderboard before publishing the repository.
+
+## 8. Tests and Known Limitations
+Run backend schema and college email domain checks with `cd server && npm test`. Build the React client with `cd client && npm run build`.
+
+The KPRIET domain restriction checks the address suffix; it does not prove mailbox ownership. Email ownership verification is not implemented. MongoDB backed end-to-end workflow checks still need to be run against a configured replica-set development database; task completion uses MongoDB transactions, which require a replica set or sharded cluster. The monthly leaderboard uses completed task records dated within the current calendar month, while reputation statistics remain lifetime totals. Seed reputation totals are illustrative and do not reconcile to the sample tasks.
 
 ---
 
-## 8. AI Development Experience (Code0)
-`[Placeholder: Describe your overall experience using Code0 to plan, scaffold, debug, and test Campity—such as how phase-by-phase execution helped keep the architecture modular and how you reviewed generated code.]`
+## 9. AI Development Experience (Code0)
+I used the Code0 VS Code extension for five read-only code reviews. I checked its findings against the working tree, made the code changes myself, and independently ran the backend unit tests and frontend production build. Code0 did not edit files or run those checks.
+
+I also opened every Code0 area shown in the extension: Git Tree, Chat, Functions, Tasks, and Graph. Git Tree displayed the local branch, initial commit, and uncommitted changes. Chat completed a registration-flow trace. Functions was unavailable because CodeZero reported that this repository had not finished cataloguing. Tasks showed an existing registration work item started in another tab; its sample still uses the old `@campity.edu` domain and needs updating to `@kpriet.ac.in` before it can be used as a valid Campity registration check. Graph displayed zero nodes and edges and reported that this repository is not shared with the account's team graph. I did not share the source code to that team graph.
 
 ---
 
-## 9. Specific Code0 Development Tasks
-1. **Task 1 — Database Schema & Seed Design**
-   - *How Code0 helped:* `[Placeholder]`
-   - *What I independently verified:* `[Placeholder]`
-   - *Final outcome:* `[Placeholder]`
-2. **Task 2 — Task Lifecycle & Authorization Business Rules**
-   - *How Code0 helped:* `[Placeholder]`
-   - *What I independently verified:* `[Placeholder]`
-   - *Final outcome:* `[Placeholder]`
-3. **Task 3 — React Frontend, Modals & JWT Auth Flow**
-   - *How Code0 helped:* `[Placeholder]`
-   - *What I independently verified:* `[Placeholder]`
-   - *Final outcome:* `[Placeholder]`
-4. **Task 4 — End-to-End API & Edge-Case Verification**
-   - *How Code0 helped:* `[Placeholder]`
-   - *What I independently verified:* `[Placeholder]`
-   - *Final outcome:* `[Placeholder]`
+## 10. Specific Code0 Development Tasks
+1. **Database schema and seed review**
+   - *How Code0 helped:* Reviewed the User and Task model requirements, indexes, uniqueness, and seed coverage against the README. It identified that mailbox ownership was not verified, roll numbers were not unique, and seeded lifetime reputation did not reconcile to the included completed tasks.
+   - *What I independently verified:* Checked the schemas, email-domain helper, auth controller, and seed records; added backend tests for exact KPRIET domain matching and Mongoose schema validation.
+   - *Outcome:* Registration now rejects addresses outside `kpriet.ac.in`; the README describes domain restriction accurately and calls seeded reputation illustrative. Mailbox ownership verification remains a known limitation.
+2. **Task lifecycle and authorization review**
+   - *How Code0 helped:* Traced apply, approve, complete, cancel, and `/my-tasks`, and found that non-selected applicants received the approved helper’s email and phone in the API response even though the UI hid them.
+   - *What I independently verified:* Reproduced the data path in the controller and added sanitizer tests for non-selected applicants and approved-helper access.
+   - *Outcome:* `/my-tasks` now removes both parties’ contact fields from non-selected applicants; only the approved helper retains access to the poster’s contact details.
+3. **React workflow review**
+   - *How Code0 helped:* Traced auth persistence, feed/apply, applicant approval, contact reveal, completion, and leaderboard behavior. It flagged stale React auth state after a 401, a misleading “monthly points” label, stale leaderboard errors, and “Verify” wording that implied mailbox verification.
+   - *What I independently verified:* Checked the Axios interceptor, AuthContext, leaderboard fetch, rating modal, and applicant modal; rebuilt the React client after the updates.
+   - *Outcome:* A 401 now clears React auth state, leaderboard retries clear prior errors, points wording distinguishes lifetime from monthly totals, and the modal says “Review & Approve Helper.”
+4. **API edge-case review**
+   - *How Code0 helped:* Produced a code-inspection matrix for missing fields, invalid IDs, unauthorized actors, invalid status transitions, duplicate/self-applications, invalid ratings, and duplicate completion. It highlighted check-then-save races in application and completion flows, then caught an out-of-scope task reference after the transaction refactor.
+   - *What I independently verified:* Added tests for email domain checks, model validation, and contact sanitization; ran `npm test` (8 passing) and `npm run build` successfully. The test suite does not exercise the full API against MongoDB, and Code0 did not run these commands.
+   - *Outcome:* Application insertion and approval/cancellation transitions use conditional atomic updates; completion captures its response and updates task state/helper statistics in one MongoDB transaction. The out-of-scope event reference was fixed. API-level concurrency behavior still needs runtime verification against a replica-set MongoDB development database.
+5. **Registration-flow trace in Code0 Chat**
+   - *How Code0 helped:* Traced the React form, auth context, public Express route, controller, email helper, User model, and MongoDB persistence path.
+   - *What I independently verified:* Checked `Register.jsx`, `AuthContext.jsx`, `authController.js`, `email.js`, `User.js`, and the error middleware against the trace.
+   - *Outcome:* The server normalizes the submitted address and checks the exact configured domain (default `kpriet.ac.in`), then checks for an existing email before creating the user. A unique email index and duplicate-key handling protect duplicate registration. The domain can be changed through `COLLEGE_EMAIL_DOMAIN`; mailbox ownership is not verified.

@@ -11,7 +11,7 @@ export default function Dashboard() {
   const { user, refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState('posted');
   const [postedTasks, setPostedTasks] = useState([]);
-  const [equippedTasks, setEquippedTasks] = useState([]);
+  const [appliedTasks, setAppliedTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -29,7 +29,7 @@ export default function Dashboard() {
       const { data } = await api.get('/tasks/my-tasks');
       const nextPosted = data.postedTasks || [];
       setPostedTasks(nextPosted);
-      setEquippedTasks(data.equippedTasks || []);
+      setAppliedTasks(data.appliedTasks || []);
       setApplicantModalTask((prev) =>
         prev ? nextPosted.find((t) => t._id === prev._id) || null : null
       );
@@ -107,7 +107,7 @@ export default function Dashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Manage your posted tasks and equipped tasks.</p>
+          <p className="page-subtitle">Manage your posted tasks and applications.</p>
         </div>
         <Link to="/create" className="btn btn-primary">
           Post New Task
@@ -122,10 +122,10 @@ export default function Dashboard() {
           My Posted Tasks ({postedTasks.length})
         </button>
         <button
-          className={`tab-btn ${activeTab === 'equipped' ? 'active' : ''}`}
-          onClick={() => setActiveTab('equipped')}
+          className={`tab-btn ${activeTab === 'applied' ? 'active' : ''}`}
+          onClick={() => setActiveTab('applied')}
         >
-          My Equipped Tasks ({equippedTasks.length})
+          My Applications ({appliedTasks.length})
         </button>
       </div>
 
@@ -206,18 +206,18 @@ export default function Dashboard() {
             ))}
           </div>
         )
-      ) : equippedTasks.length === 0 ? (
+      ) : appliedTasks.length === 0 ? (
         <div className="empty-state">
-          <p style={{ fontWeight: 600, marginBottom: '0.4rem' }}>
-            You haven't requested to equip any tasks yet.
-          </p>
+            <p style={{ fontWeight: 600, marginBottom: '0.4rem' }}>
+              You haven't applied to help with any tasks yet.
+            </p>
           <Link to="/" className="btn btn-primary btn-sm" style={{ marginTop: '0.5rem' }}>
             Browse Campus Feed
           </Link>
         </div>
       ) : (
         <div className="task-grid">
-          {equippedTasks.map((task) => {
+          {appliedTasks.map((task) => {
             const isAssigned = (task.assignedHelperId?._id || task.assignedHelperId) === user?._id;
             let helperStatusLabel = 'Pending Poster Approval';
             if (isAssigned && task.status === 'IN_PROGRESS') {

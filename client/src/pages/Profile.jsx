@@ -82,8 +82,8 @@ export default function Profile() {
             <div className="stat-label">Tasks Completed</div>
           </div>
           <div className="stat-box">
-            <div className="stat-value">{profile.monthlyPoints}</div>
-            <div className="stat-label">Monthly Points</div>
+            <div className="stat-value">{profile.totalPoints}</div>
+            <div className="stat-label">Total Points Earned</div>
           </div>
         </div>
       </div>

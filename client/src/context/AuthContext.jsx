@@ -39,6 +39,16 @@ export const AuthProvider = ({ children }) => {
     refreshUser();
   }, [refreshUser]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener('campity:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('campity:unauthorized', handleUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
     localStorage.setItem('campity_token', data.token);

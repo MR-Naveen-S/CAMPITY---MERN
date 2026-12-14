@@ -28,6 +28,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('campity_token');
       localStorage.removeItem('campity_user');
+      window.dispatchEvent(new Event('campity:unauthorized'));
     }
     return Promise.reject(error);
   }

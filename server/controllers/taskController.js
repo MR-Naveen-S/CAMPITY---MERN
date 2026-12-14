@@ -2,8 +2,9 @@ const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const { AppError } = require('../middleware/errorMiddleware');
+const { sanitizeAppliedTaskContacts } = require('../utils/taskPrivacy');
 
-const PUBLIC_USER_FIELDS = 'name rollNumber department ratingAverage ratingCount tasksCompleted monthlyPoints';
+const PUBLIC_USER_FIELDS = 'name rollNumber department ratingAverage ratingCount tasksCompleted totalPoints';
 const CONTACT_USER_FIELDS = `${PUBLIC_USER_FIELDS} email phone`;
 
 const emitTaskEvent = (req, event, payload) => {
@@ -124,7 +125,7 @@ const getMyTasks = async (req, res, next) => {
       .populate('assignedHelperId', CONTACT_USER_FIELDS)
       .sort({ createdAt: -1 });
 
-    const rawEquippedTasks = await Task.find({
+    const rawAppliedTasks = await Task.find({
       $or: [{ assignedHelperId: userId }, { 'applicants.helperId': userId }],
     })
       .populate('posterId', CONTACT_USER_FIELDS)
@@ -132,31 +133,21 @@ const getMyTasks = async (req, res, next) => {
       .sort({ createdAt: -1 });
 
     // Only reveal Poster's email & phone if this user is the approved assignedHelperId
-    const equippedTasks = rawEquippedTasks.map((task) => {
-      const taskObj = task.toObject();
-      const isAssignedHelper =
-        taskObj.assignedHelperId &&
-        taskObj.assignedHelperId._id.toString() === userId.toString() &&
-        ['IN_PROGRESS', 'COMPLETED'].includes(taskObj.status);
-
-      if (!isAssignedHelper && taskObj.posterId) {
-        delete taskObj.posterId.email;
-        delete taskObj.posterId.phone;
-      }
-      return taskObj;
-    });
+    const appliedTasks = rawAppliedTasks.map((task) =>
+      sanitizeAppliedTaskContacts(task, userId)
+    );
 
     res.status(200).json({
       success: true,
       postedTasks,
-      equippedTasks,
+      appliedTasks,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Helper requests to equip a task
+// @desc    Helper applies to help with a task
 // @route   POST /api/tasks/:id/apply
 // @access  Private
 const applyToTask = async (req, res, next) => {
@@ -185,20 +176,33 @@ const applyToTask = async (req, res, next) => {
       (app) => app.helperId.toString() === req.user._id.toString()
     );
     if (alreadyApplied) {
-      return next(new AppError('You have already requested to equip this task.', 400));
+      return next(new AppError('You have already applied to this task.', 400));
     }
 
-    task.applicants.push({
-      helperId: req.user._id,
-      message: message ? message.trim() : '',
-      appliedAt: new Date(),
-    });
-
-    await task.save();
-
-    const updatedTask = await Task.findById(task._id)
+    const updatedTask = await Task.findOneAndUpdate(
+      {
+        _id: id,
+        status: 'OPEN',
+        posterId: { $ne: req.user._id },
+        'applicants.helperId': { $ne: req.user._id },
+      },
+      {
+        $push: {
+          applicants: {
+            helperId: req.user._id,
+            message: message ? message.trim() : '',
+            appliedAt: new Date(),
+          },
+        },
+      },
+      { new: true, runValidators: true }
+    )
       .populate('posterId', PUBLIC_USER_FIELDS)
       .populate('applicants.helperId', PUBLIC_USER_FIELDS);
+
+    if (!updatedTask) {
+      return next(new AppError('Task changed or you have already applied.', 400));
+    }
 
     emitTaskEvent(req, 'task:updated', {
       type: 'applied',
@@ -209,7 +213,7 @@ const applyToTask = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Request to equip submitted successfully.',
+      message: 'Application submitted successfully.',
       task: updatedTask,
     });
   } catch (error) {
@@ -250,14 +254,23 @@ const approveApplicant = async (req, res, next) => {
       return next(new AppError('Selected student has not applied for this task.', 400));
     }
 
-    task.assignedHelperId = helperId;
-    task.status = 'IN_PROGRESS';
-    await task.save();
-
-    const updatedTask = await Task.findById(task._id)
+    const updatedTask = await Task.findOneAndUpdate(
+      {
+        _id: id,
+        posterId: req.user._id,
+        status: 'OPEN',
+        'applicants.helperId': helperId,
+      },
+      { $set: { assignedHelperId: helperId, status: 'IN_PROGRESS' } },
+      { new: true, runValidators: true }
+    )
       .populate('posterId', CONTACT_USER_FIELDS)
       .populate('applicants.helperId', PUBLIC_USER_FIELDS)
       .populate('assignedHelperId', CONTACT_USER_FIELDS);
+
+    if (!updatedTask) {
+      return next(new AppError('Task changed before the applicant could be approved.', 400));
+    }
 
     emitTaskEvent(req, 'task:updated', {
       type: 'approved',
@@ -293,51 +306,59 @@ const completeTask = async (req, res, next) => {
       return next(new AppError('Rating must be an integer between 1 and 5.', 400));
     }
 
-    const task = await Task.findById(id);
-    if (!task) {
-      return next(new AppError('Task not found.', 404));
+    const session = await mongoose.startSession();
+    let completedTaskId;
+    let updatedTask;
+    let posterId;
+    let helperId;
+    try {
+      await session.withTransaction(async () => {
+        const task = await Task.findById(id).session(session);
+        if (!task) throw new AppError('Task not found.', 404);
+        if (task.posterId.toString() !== req.user._id.toString()) {
+          throw new AppError('Only the task poster can mark this task as completed.', 403);
+        }
+        if (task.status !== 'IN_PROGRESS') {
+          throw new AppError('Only IN_PROGRESS tasks can be marked as completed.', 400);
+        }
+        if (!task.assignedHelperId) {
+          throw new AppError('No helper is assigned to this task.', 400);
+        }
+
+        const helper = await User.findById(task.assignedHelperId).session(session);
+        if (!helper) throw new AppError('Assigned helper account not found.', 404);
+
+        const newRatingCount = helper.ratingCount + 1;
+        const totalScore = helper.ratingAverage * helper.ratingCount + parsedRating;
+        helper.ratingAverage = Number((totalScore / newRatingCount).toFixed(2));
+        helper.ratingCount = newRatingCount;
+        helper.tasksCompleted += 1;
+        helper.totalPoints += task.rewardPoints || 10;
+        await helper.save({ session });
+
+        task.status = 'COMPLETED';
+        task.ratingGiven = parsedRating;
+        task.completedAt = new Date();
+        await task.save({ session });
+
+        updatedTask = await Task.findById(task._id)
+          .session(session)
+          .populate('posterId', CONTACT_USER_FIELDS)
+          .populate('assignedHelperId', CONTACT_USER_FIELDS);
+
+        completedTaskId = task._id;
+        posterId = task.posterId;
+        helperId = task.assignedHelperId;
+      });
+    } finally {
+      await session.endSession();
     }
-
-    if (task.posterId.toString() !== req.user._id.toString()) {
-      return next(new AppError('Only the task poster can mark this task as completed.', 403));
-    }
-
-    if (task.status !== 'IN_PROGRESS') {
-      return next(new AppError('Only IN_PROGRESS tasks can be marked as completed.', 400));
-    }
-
-    if (!task.assignedHelperId) {
-      return next(new AppError('No helper is assigned to this task.', 400));
-    }
-
-    const helper = await User.findById(task.assignedHelperId);
-    if (!helper) {
-      return next(new AppError('Assigned helper account not found.', 404));
-    }
-
-    // Recalculate helper stats accurately
-    const newRatingCount = helper.ratingCount + 1;
-    const totalScore = helper.ratingAverage * helper.ratingCount + parsedRating;
-    helper.ratingAverage = Number((totalScore / newRatingCount).toFixed(2));
-    helper.ratingCount = newRatingCount;
-    helper.tasksCompleted += 1;
-    helper.monthlyPoints += task.rewardPoints || 10;
-    await helper.save();
-
-    task.status = 'COMPLETED';
-    task.ratingGiven = parsedRating;
-    task.completedAt = new Date();
-    await task.save();
-
-    const updatedTask = await Task.findById(task._id)
-      .populate('posterId', CONTACT_USER_FIELDS)
-      .populate('assignedHelperId', CONTACT_USER_FIELDS);
 
     emitTaskEvent(req, 'task:updated', {
       type: 'completed',
-      taskId: task._id,
-      posterId: task.posterId,
-      helperId: task.assignedHelperId,
+      taskId: completedTaskId,
+      posterId,
+      helperId,
     });
 
     res.status(200).json({
@@ -374,19 +395,25 @@ const cancelTask = async (req, res, next) => {
       return next(new AppError('Only OPEN tasks can be cancelled.', 400));
     }
 
-    task.status = 'CANCELLED';
-    await task.save();
+    const cancelledTask = await Task.findOneAndUpdate(
+      { _id: id, posterId: req.user._id, status: 'OPEN' },
+      { $set: { status: 'CANCELLED' } },
+      { new: true, runValidators: true }
+    );
+    if (!cancelledTask) {
+      return next(new AppError('Task changed before it could be cancelled.', 400));
+    }
 
     emitTaskEvent(req, 'task:updated', {
       type: 'cancelled',
-      taskId: task._id,
-      posterId: task.posterId,
+      taskId: cancelledTask._id,
+      posterId: cancelledTask.posterId,
     });
 
     res.status(200).json({
       success: true,
       message: 'Task cancelled successfully.',
-      task,
+      task: cancelledTask,
     });
   } catch (error) {
     next(error);

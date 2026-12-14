@@ -8,14 +8,54 @@ const { AppError } = require('../middleware/errorMiddleware');
 // @access  Private
 const getLeaderboard = async (req, res, next) => {
   try {
-    const helpers = await User.find({})
-      .select('name rollNumber department ratingAverage ratingCount tasksCompleted monthlyPoints')
-      .sort({ monthlyPoints: -1, ratingAverage: -1, tasksCompleted: -1 })
-      .limit(25);
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const helpers = await Task.aggregate([
+      {
+        $match: {
+          status: 'COMPLETED',
+          completedAt: { $gte: monthStart, $lt: nextMonthStart },
+          assignedHelperId: { $ne: null },
+        },
+      },
+      {
+        $group: {
+          _id: '$assignedHelperId',
+          monthlyPoints: { $sum: { $ifNull: ['$rewardPoints', 10] } },
+          monthlyTasksCompleted: { $sum: 1 },
+        },
+      },
+      { $sort: { monthlyPoints: -1, monthlyTasksCompleted: -1 } },
+      { $limit: 25 },
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: '_id',
+          foreignField: '_id',
+          as: 'helper',
+        },
+      },
+      { $unwind: '$helper' },
+      {
+        $project: {
+          _id: '$helper._id',
+          name: '$helper.name',
+          rollNumber: '$helper.rollNumber',
+          department: '$helper.department',
+          ratingAverage: '$helper.ratingAverage',
+          ratingCount: '$helper.ratingCount',
+          tasksCompleted: '$helper.tasksCompleted',
+          monthlyPoints: 1,
+          monthlyTasksCompleted: 1,
+        },
+      },
+    ]);
 
     res.status(200).json({
       success: true,
       count: helpers.length,
+      month: monthStart.toISOString().slice(0, 7),
       leaderboard: helpers,
     });
   } catch (error) {
@@ -35,7 +75,7 @@ const getUserProfile = async (req, res, next) => {
     }
 
     const user = await User.findById(id).select(
-      'name rollNumber department ratingAverage ratingCount tasksCompleted monthlyPoints createdAt'
+      'name rollNumber department ratingAverage ratingCount tasksCompleted totalPoints createdAt'
     );
 
     if (!user) {

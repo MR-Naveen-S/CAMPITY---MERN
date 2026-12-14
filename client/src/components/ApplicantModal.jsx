@@ -10,7 +10,7 @@ export default function ApplicantModal({ task, onClose, onApprove, approvingId }
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Verify & Approve Helper</h2>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Review & Approve Helper</h2>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
               {task.title}
             </p>
@@ -22,7 +22,7 @@ export default function ApplicantModal({ task, onClose, onApprove, approvingId }
 
         {applicants.length === 0 ? (
           <div className="empty-state" style={{ padding: '2rem 1rem' }}>
-            No students have requested to equip this task yet.
+            No students have applied to help with this task yet.
           </div>
         ) : (
           <div>

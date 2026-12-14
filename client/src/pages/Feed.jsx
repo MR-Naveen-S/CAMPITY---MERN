@@ -76,7 +76,7 @@ export default function Feed() {
       if (data.task) {
         setTasks((prev) => prev.map((t) => (t._id === data.task._id ? data.task : t)));
       }
-      setFeedback(`Request to equip "${applyTask.title}" sent! The poster will review your profile.`);
+      setFeedback(`Application for "${applyTask.title}" sent! The poster will review your profile.`);
       setApplyTask(null);
       setApplyMessage('');
       fetchTasks();
@@ -164,7 +164,7 @@ export default function Feed() {
                           setModalError('');
                         }}
                       >
-                        Request to Equip
+                      Apply to Help
                       </button>
                     )}
                   </>
@@ -180,7 +180,7 @@ export default function Feed() {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Request to Equip Task</h2>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Apply to Help</h2>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                   {applyTask.title}
                 </p>
@@ -197,7 +197,7 @@ export default function Feed() {
             <form onSubmit={handleApplySubmit}>
               {modalError && <div className="alert alert-error">{modalError}</div>}
               <div className="alert alert-info" style={{ fontSize: '0.84rem' }}>
-                Your verified profile (★ {user?.ratingAverage?.toFixed(1) || '0.0'} ·{' '}
+                Your campus profile (★ {user?.ratingAverage?.toFixed(1) || '0.0'} ·{' '}
                 {user?.tasksCompleted || 0} tasks completed) will be shared with the poster.
               </div>
 

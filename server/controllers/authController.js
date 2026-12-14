@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { AppError } = require('../middleware/errorMiddleware');
+const { COLLEGE_EMAIL_DOMAIN, isCollegeEmail } = require('../utils/email');
 
 const generateToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
@@ -18,7 +19,7 @@ const formatUserResponse = (user) => ({
   ratingAverage: user.ratingAverage,
   ratingCount: user.ratingCount,
   tasksCompleted: user.tasksCompleted,
-  monthlyPoints: user.monthlyPoints,
+  totalPoints: user.totalPoints,
   createdAt: user.createdAt,
 });
 
@@ -32,6 +33,12 @@ const register = async (req, res, next) => {
     if (!name || !email || !password || !rollNumber || !department || !phone) {
       return next(
         new AppError('Please provide name, email, password, rollNumber, department, and phone.', 400)
+      );
+    }
+
+    if (!isCollegeEmail(email)) {
+      return next(
+        new AppError(`Use your @${COLLEGE_EMAIL_DOMAIN} college email address to register.`, 400)
       );
     }
 

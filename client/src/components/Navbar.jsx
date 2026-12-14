@@ -90,7 +90,7 @@ export default function Navbar() {
           <Link to={`/profile/${user._id}`} className="sidebar-user" onClick={closeMobile}>
             <div className="sidebar-user-name">{user.name}</div>
             <div className="sidebar-user-meta">
-              {user.rollNumber} · {user.monthlyPoints} pts
+              {user.rollNumber} · {user.totalPoints} total pts
             </div>
           </Link>
           <button type="button" onClick={handleLogout} className="btn btn-secondary btn-sm">

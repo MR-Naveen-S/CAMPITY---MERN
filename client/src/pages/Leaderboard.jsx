@@ -7,14 +7,17 @@ import { useAuth } from '../context/AuthContext';
 export default function Leaderboard() {
   const { user } = useAuth();
   const [leaders, setLeaders] = useState([]);
+  const [leaderboardMonth, setLeaderboardMonth] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const fetchLeaderboard = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
+    setError('');
     try {
       const { data } = await api.get('/users/leaderboard');
       setLeaders(data.leaderboard || []);
+      setLeaderboardMonth(data.month || '');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load leaderboard.');
     } finally {
@@ -39,6 +42,12 @@ export default function Leaderboard() {
   }, [fetchLeaderboard]);
 
   const getRankBadge = (index) => `#${index + 1}`;
+  const monthLabel = leaderboardMonth
+    ? new Date(`${leaderboardMonth}-01T00:00:00`).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+      })
+    : 'this month';
 
   return (
     <div className="container">
@@ -46,7 +55,7 @@ export default function Leaderboard() {
         <div>
           <h1 className="page-title">Monthly Leaderboard</h1>
           <p className="page-subtitle">
-            Top helpers ranked by monthly points and average rating.
+            Top helpers for {monthLabel}, ranked by points earned from tasks completed this month.
           </p>
         </div>
       </div>
@@ -67,8 +76,8 @@ export default function Leaderboard() {
                   <th>Student</th>
                   <th>Department</th>
                   <th>Rating</th>
-                  <th>Tasks Completed</th>
-                  <th>Monthly Points</th>
+                  <th>Tasks This Month</th>
+                  <th>Points This Month</th>
                 </tr>
               </thead>
               <tbody>
@@ -100,7 +109,7 @@ export default function Leaderboard() {
                           ({helper.ratingCount || 0})
                         </span>
                       </td>
-                      <td>{helper.tasksCompleted}</td>
+                      <td>{helper.monthlyTasksCompleted}</td>
                       <td>
                         <span className="reward-pill">{helper.monthlyPoints} pts</span>
                       </td>

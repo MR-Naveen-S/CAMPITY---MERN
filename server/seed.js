@@ -16,7 +16,7 @@ const seedDatabase = async () => {
     const users = await User.create([
       {
         name: 'Aarav Sharma',
-        email: 'aarav.sharma@campity.edu',
+        email: 'aarav.sharma@kpriet.ac.in',
         password: 'password123',
         rollNumber: '22CSE104',
         department: 'Computer Science & Engineering',
@@ -24,11 +24,11 @@ const seedDatabase = async () => {
         ratingAverage: 4.8,
         ratingCount: 5,
         tasksCompleted: 5,
-        monthlyPoints: 145,
+        totalPoints: 145,
       },
       {
         name: 'Priya Nair',
-        email: 'priya.nair@campity.edu',
+        email: 'priya.nair@kpriet.ac.in',
         password: 'password123',
         rollNumber: '22ECE042',
         department: 'Electronics & Communication',
@@ -36,11 +36,11 @@ const seedDatabase = async () => {
         ratingAverage: 4.9,
         ratingCount: 7,
         tasksCompleted: 7,
-        monthlyPoints: 210,
+        totalPoints: 210,
       },
       {
         name: 'Rohan Verma',
-        email: 'rohan.verma@campity.edu',
+        email: 'rohan.verma@kpriet.ac.in',
         password: 'password123',
         rollNumber: '23ME019',
         department: 'Mechanical Engineering',
@@ -48,7 +48,7 @@ const seedDatabase = async () => {
         ratingAverage: 4.5,
         ratingCount: 2,
         tasksCompleted: 2,
-        monthlyPoints: 60,
+        totalPoints: 60,
       },
     ]);
 
@@ -143,9 +143,9 @@ const seedDatabase = async () => {
 
     console.log('Seeded 3 sample student accounts and 5 campus tasks successfully!');
     console.log('Sample login credentials (password for all: password123):');
-    console.log('  - aarav.sharma@campity.edu (22CSE104)');
-    console.log('  - priya.nair@campity.edu   (22ECE042)');
-    console.log('  - rohan.verma@campity.edu  (23ME019)');
+    console.log('  - aarav.sharma@kpriet.ac.in (22CSE104)');
+    console.log('  - priya.nair@kpriet.ac.in  (22ECE042)');
+    console.log('  - rohan.verma@kpriet.ac.in (23ME019)');
 
     process.exit(0);
   } catch (error) {

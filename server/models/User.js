@@ -55,7 +55,7 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
-    monthlyPoints: {
+    totalPoints: {
       type: Number,
       default: 0,
       min: 0,
@@ -79,6 +79,6 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 };
 
 // Index for leaderboard sorting
-userSchema.index({ monthlyPoints: -1, ratingAverage: -1 });
+userSchema.index({ totalPoints: -1, ratingAverage: -1 });
 
 module.exports = mongoose.model('User', userSchema);

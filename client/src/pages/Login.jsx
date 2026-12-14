@@ -48,7 +48,7 @@ export default function Login() {
               id="email"
               type="email"
               className="form-input"
-              placeholder="aarav.sharma@campity.edu"
+              placeholder="student@kpriet.ac.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -83,9 +83,9 @@ export default function Login() {
         <div className="alert alert-info" style={{ marginTop: '1.25rem', marginBottom: 0, fontSize: '0.82rem' }}>
           <strong>Demo accounts (after seeding):</strong>
           <br />
-          <code>aarav.sharma@campity.edu</code> / <code>password123</code>
+          <code>aarav.sharma@kpriet.ac.in</code> / <code>password123</code>
           <br />
-          <code>priya.nair@campity.edu</code> / <code>password123</code>
+          <code>priya.nair@kpriet.ac.in</code> / <code>password123</code>
         </div>
 
         <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>

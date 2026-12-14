@@ -32,7 +32,7 @@ export default function RatingModal({ task, onClose, onSubmit, submitting }) {
           </p>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
             Marking this task complete will release <strong>{task.reward}</strong> and award{' '}
-            <strong>{task.rewardPoints} monthly points</strong>.
+            <strong>{task.rewardPoints} points</strong>.
           </p>
 
           <div style={{ marginTop: '1rem' }}>
