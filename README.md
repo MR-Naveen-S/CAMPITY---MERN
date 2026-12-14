@@ -131,13 +131,13 @@ Frontend runs on `http://localhost:5173`.
 ---
 
 ## 7. Screenshots & Demo Link
-- **Live Demo:** `[Add deployed URL or demo video link here]`
-- **Screenshots:** Add the task feed, applicant approval, approved contact view, and monthly leaderboard before publishing the repository.
+- **Live Demo:** Not deployed yet. Run the application locally using the steps above.
+- **Screenshots:** No application screenshots are committed yet. The frontend was production-built, but this workspace could not render its local server in the desktop browser. Capture the task feed, applicant approval, approved contact view, and monthly leaderboard before sending the final submission.
 
 ## 8. Tests and Known Limitations
-Run backend schema and college email domain checks with `cd server && npm test`. Build the React client with `cd client && npm run build`.
+Run backend schema and college email domain checks with `cd server && npm test`. Build the React client with `cd client && npm run build`. An optional database-backed workflow test is available at `server/test/workflow.integration.test.js`; set `CAMPITY_TEST_MONGO_URI` to a disposable database named `campity_test_*` or `campity_assessment_*`, then run `node --test test/workflow.integration.test.js` from `server/`. The test drops that database after it runs. Do not point it at a database containing data you need.
 
-The KPRIET domain restriction checks the address suffix; it does not prove mailbox ownership. Email ownership verification is not implemented. MongoDB backed end-to-end workflow checks still need to be run against a configured replica-set development database; task completion uses MongoDB transactions, which require a replica set or sharded cluster. The monthly leaderboard uses completed task records dated within the current calendar month, while reputation statistics remain lifetime totals. Seed reputation totals are illustrative and do not reconcile to the sample tasks.
+The KPRIET domain restriction checks the address suffix; it does not prove mailbox ownership. Email ownership verification is not implemented. The database-backed workflow test was added but could not complete in this environment because Atlas DNS timed out during the test connection; rerun it against a reachable disposable replica-set database. Task completion uses MongoDB transactions, which require a replica set or sharded cluster. The monthly leaderboard uses completed task records dated within the current calendar month, while reputation statistics remain lifetime totals. Seed reputation totals are illustrative and do not reconcile to the sample tasks.
 
 ---
 
